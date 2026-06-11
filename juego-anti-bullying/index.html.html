@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego Contra el Bullying - Expandido</title>
+    <style>
+        :root {
+            --color-bg: #f4f6f9;
+            --color-card: #ffffff;
+            --color-text: #333333;
+            --color-primary: #d4af37; /* Dorado */
+            --color-primary-hover: #aa8c2c;
+            --color-accent: #2b3a4a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background-color: var(--color-card);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            max-width: 650px;
+            width: 100%;
+            border-top: 5px solid var(--color-primary);
+        }
+
+        h1 {
+            color: var(--color-accent);
+            margin-top: 0;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .menu-subtitle {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background-color: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            border: 1px solid #eee;
+            text-align: center;
+        }
+
+        .story-text {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            min-height: 120px;
+            white-space: pre-line;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            font-weight: bold;
+            color: var(--color-accent);
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--color-primary);
+        }
+
+        button {
+            background-color: var(--color-accent);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            font-size: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn {
+            text-align: left;
+        }
+
+        button:hover {
+            background-color: var(--color-primary);
+            transform: translateX(5px);
+        }
+
+        .start-btn {
+            font-size: 18px;
+            padding: 15px;
+            font-weight: bold;
+        }
+
+        .restart-btn {
+            background-color: #555;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .score-box {
+            background: #f0f7f4;
+            border: 2px solid #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 15px;
+            color: #2e7d32;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div id="main-menu">
+        <h1>🛡️ INVESTIGACIÓN ESCOLAR</h1>
+        <p class="menu-subtitle">Descubre al culpable, convence a los maestros y salva a la víctima</p>
+        
+        <div class="input-container">
+            <label for="playerName">Ingresa tu nombre para comenzar la investigación:</label>
+            <input type="text" id="playerName" placeholder="Escribe tu nombre aquí..." value="Protagonista">
+        </div>
+
+        <div class="story-text" style="text-align: center;">
+            Un juego de misterio, empatía y estrategia. Deberás interrogar testigos, conseguir evidencias claras y encontrar al maestro correcto. Si acusas sin pruebas, no te creerán.
+        </div>
+        
+        <div class="options-container">
+            <button class="start-btn" onclick="startGame()">▶️ Iniciar Investigación</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <h1 id="game-title">🛡️ INVESTIGADOR</h1>
+        
+        <div class="stats">
+            <span>⏱️ Minutos: <span id="time">20</span></span>
+            <span>❤️ Empatía: <span id="empathy">0</span></span>
+            <span>📂 Pruebas: <span id="evidence">0/3</span></span>
+        </div>
+
+        <div class="story-text" id="story"></div>
+        <div class="options-container" id="options"></div>
+    </div>
+</div>
+
+<script>
+    let timeLeft = 20;
+    let empathyPoints = 0;
+    let evidenceCount = 0;
+    let name = "Protagonista";
+    
+    // Pistas descubiertas
+    let sabeGrado = false;
+    let sabeFisico = false;
+    let sabeLugar = false;
+
+    function getStoryNodes() {
+        return {
+            intro: {
+                text: "Estás caminando cerca de las escaleras durante el receso largo cuando escuchas sollozos. Detrás de los casilleros, encuentras a un niño pequeño llorando en silencio. \n\nAl hablar con él con mucha paciencia, te confiesa que un alumno más grande lo tiene amenazado, le quita su dinero y le esconde sus cuadernos todos los días. El niño tiembla de miedo y te ruega: 'Por favor, no digas mi nombre, me va a ir peor'. \n\nNo te dio nombres, pero estás decidido a investigar. El receso dura 20 minutos. ¡Debes recolectar 3 pruebas clave sobre quién es el culpable antes de que suene el timbre!",
+                options: [
+                    { text: "🧭 Comenzar la investigación en los pasillos.", nextNode: 'pasillos', cost: 1, empathy: 5, ev: 0 }
+                ]
+            },
+            pasillos: {
+                text: "Te encuentras en el pasillo central de la escuela. Hay mucho movimiento. ¿A dónde te diriges para conseguir tu primera pista?",
+                options: [
+                    { text: "⚽ Ir a las canchas de fútbol a observar a los alumnos grandes.", nextNode: 'canchas', cost: 3, empathy: 0, ev: 0 },
+                    { text: "🤖 Ir al laboratorio donde se reúne el taller de robótica.", nextNode: 'robotica', cost: 2, empathy: 2, ev: 0 },
+                    { text: "🏫 Ir a la Dirección / Sala de maestros a pedir ayuda inmediata.", nextNode: 'sala_maestros', cost: 2, empathy: 0, ev: 0 },
+                    { text: "🧹 Hablar con Don Julián, el conserje que limpia los pasillos.", nextNode: 'conserje', cost: 2, empathy: 3, ev: 0 }
+                ]
+            },
+            canchas: {
+                text: "En las canchas de fútbol hay demasiada distracción. Ves a chicos de 5º y 6º grado jugando rudo. Intentas preguntar a algunos alumnos de la sección A, pero se burlan y cambian de tema. \n\nSin embargo, notas que un chico alto con sudadera roja se aparta sospechosamente cuando te ve buscando información.",
+                options: [
+                    { text: "📝 Registrar la descripción física (Sudadera Roja) como PRUEBA 1.", nextNode: 'pasillos', cost: 2, empathy: 0, ev: 1, type: 'fisico' },
+                    { text: "🧭 Regresar al pasillo principal para buscar otra zona.", nextNode: 'pasillos', cost: 1, empathy: 0, ev: 0 }
+                ]
+            },
+            robotica: {
+                text: "Entras al laboratorio. Los estudiantes de robótica están concentrados probando unos sensores. Al preguntarles discretamente, una chica te dice:\n\n'Hace rato vimos a un alumno de 6º de la sección B molestando a los más chicos cerca de los salones abandonados'.",
+                options: [
+                    { text: "📝 Registrar el grado del culpable (6° B) como PRUEBA 2.", nextNode: 'pasillos', cost: 2, empathy: 1, ev: 1, type: 'grado' },
+                    { text: "🧭 Agradecer y volver a los pasillos.", nextNode: 'pasillos', cost: 1, empathy: 0, ev: 0 }
+                ]
+            },
+            conserje: {
+                text: "Te acercas a Don Julián mientras limpia. Te saluda amablemente. Le comentas que buscas a alguien que ha estado asustando a los niños pequeños. \n\nDon Julián mira a los lados y te dice en voz baja: 'He visto cosas raras en los pasillos del sótano, cerca de los laboratorios viejos que ya nadie usa. Deberías echar un ojo por ahí'.",
+                options: [
+                    { text: "📝 Registrar la ubicación exacta (Laboratorios Viejos) como PRUEBA 3.", nextNode: 'pasillos', cost: 2, empathy: 2, ev: 1, type: 'lugar' },
+                    { text: "🧭 Volver al pasillo principal.", nextNode: 'pasillos', cost: 1, empathy: 0, ev: 0 }
+                ]
+            },
+            sala_maestros: {
+                text: "Entras a la sala de profesores. Ves a tres maestros calificados disponibles. ¿A cuál decides contarle lo que está pasando?",
+                options: [
+                    { text: "👨‍🏫 Hablar con el Profesor de Educación Física (Es muy estricto).", nextNode: 'profe_fisica', cost: 3, empathy: 0, ev: 0 },
+                    { text: "👩‍🏫 Hablar con la Profesora Martínez (Encargada del comité de convivencia escolar).", nextNode: 'profe_martinez', cost: 3, empathy: 2, ev: 0 },
+                    { text: "👨‍💻 Hablar con el Profesor del taller de Computación (Parece distraído calificando).", nextNode: 'profe_computo', cost: 2, empathy: 0, ev: 0 }
+                ]
+            },
+            profe_fisica: {
+                text: function() {
+                    if (evidenceCount < 3) {
+                        return "El Profesor de Educación Física te mira serio y te dice: '" + name + ", no puedo levantar falsos reportes ni castigar a nadie solo porque viste a un niño llorar. Necesito datos exactos de quién es, qué grado tiene o dónde ocurre. Trae pruebas claras primero'. \n\n(¡No te creyó! Perdiste minutos valiosos).";
+                    } else {
+                        return "Le muestras tus 3 pruebas al Profesor de Educación Física. Al ver los datos del alumno de 6° B con sudadera roja en los laboratorios viejos, truena los dedos y dice: '¡Ese muchacho otra vez! Vamos de inmediato, " + name + "'.";
+                    }
+                },
+                options: function() {
+                    return evidenceCount < 3 
+                        ? [{ text: "🧭 Volver a los pasillos a buscar las pruebas que faltan.", nextNode: 'pasillos', cost: 1, empathy: 0, ev: 0 }]
+                        : [{ text: "🏃‍♂️ Ir con el profesor a detener la situación.", nextNode: 'confrontacion_final', cost: 1, empathy: 5, ev: 0 }];
+                }
+            },
+            profe_computo: {
+                text: "El profesor de Computación apenas levanta la vista de su pantalla. 'Muchachos, seguro es un juego pesado entre ellos. Si no tienen un reporte firmado por sus asesores de primero a sexto, no puedo dejar de calificar estos proyectos'. \n\n(Este maestro está muy distraído, no te sirvió de ayuda).",
+                options: [
+                    { text: "🧭 Salir de la oficina y buscar otra alternativa.", nextNode: 'pasillos', cost: 1, empathy: 0, ev: 0 }
+                ]
+            },
+            profe_martinez: {
+                text: function() {
+                    if (evidenceCount === 0) {
+                        return "La Profesora Martínez te escucha con empatía: '" + name + ", me preocupa mucho lo que me cuentas, pero para activar el protocolo de paz escolar necesito que me des al menos una pista clara de quién es o dónde está ocurriendo'.";
+                    } else if (evidenceCount > 0 && evidenceCount < 3) {
+                        return "Le das tus pistas incompletas. Ella dice: 'Es un buen inicio, " + name + ", pero si voy ahora con el director, el culpable lo negará todo. Consigue las evidencias que te falten para que no pueda escapar de su responsabilidad'.";
+                    } else {
+                        return "Le entregas el informe completo a la Profesora Martínez. Ella se pone de pie inmediatamente: 'Excelente trabajo de investigación, " + name + ". Esto es suficiente evidencia. Vamos a proteger al alumno afectado ahora mismo'.";
+                    }
+                },
+                options: function() {
+                    return evidenceCount < 3 
+                        ? [{ text: "🧭 Seguir investigando para completar el reporte.", nextNode: 'pasillos', cost: 1, empathy: 1, ev: 0 }]
+                        : [{ text: "⚖️ Acompañar a la profesora Martínez a aplicar el protocolo.", nextNode: 'final_perfecto', cost: 1, empathy: 10, ev: 0 }];
+                }
+            },
+            confrontacion_final: {
+                text: "Llegas con el Profesor de Educación Física a los laboratorios viejos. Sorprenden al alumno de sudadera roja quitándole las pertenencias al niño. El profesor interviene con voz firme, detiene la agresión y se lleva al culpable a la dirección. \n\nSalvaste al alumno, aunque el proceso fue un poco ruidoso y causó revuelo.",
+                options: [{ text: "🏁 Ver Resultados y Puntaje", nextNode: 'calcular_score', cost: 0, empathy: 0, ev: 0, ending: 'bueno' }]
+            },
+            final_perfecto: {
+                text: "La profesora Martínez actúa de forma impecable. Utiliza tus pruebas para interceptar la situación discretamente. El culpable de 6° B es llevado a la dirección con evidencias contundentes que no puede negar. \n\nLa víctima es resguardada de inmediato y recibe apoyo psicológico en un entorno seguro sin ser expuesto. ¡Hiciste una resolución perfecta y madura!",
+                options: [{ text: "🏁 Ver Resultados y Puntaje", nextNode: 'calcular_score', cost: 0, empathy: 0, ev: 0, ending: 'perfecto' }]
+            },
+            game_over: {
+                text: "⏱️ ¡El tiempo se terminó! El timbre del final del receso suena fuertemente. Los alumnos regresan a sus salones de primero a sexto grado. \n\nNo lograste armar el caso a tiempo ni convencer a los profesores indicados. El acoso continuará a menos que lo vuelvas a intentar con más velocidad.",
+                options: [{ text: "🔄 Volver al Menú Principal", nextNode: 'menu', cost: 0, empathy: 0, ev: 0 }]
+            }
+        };
+    }
+
+    function startGame() {
+        const inputName = document.getElementById('playerName').value.trim();
+        name = inputName !== "" ? inputName : "Protagonista";
+
+        document.getElementById('game-title').innerText = "🛡️ " + name.toUpperCase();
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        
+        // Reiniciar variables
+        timeLeft = 20;
+        empathyPoints = 0;
+        evidenceCount = 0;
+        sabeGrado = false;
+        sabeFisico = false;
+        sabeLugar = false;
+        
+        updateGame('intro');
+    }
+
+    function updateGame(nodeKey, optionSelected = null) {
+        if (nodeKey === 'menu') {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('main-menu').classList.remove('hidden');
+            return;
+        }
+
+        // Aplicar consecuencias de la opción si existe
+        if (optionSelected) {
+            timeLeft -= optionSelected.cost;
+            empathyPoints += optionSelected.empathy;
+            
+            // Lógica de recolección de pruebas únicas
+            if (optionSelected.ev > 0) {
+                if (optionSelected.type === 'fisico' && !sabeFisico) { sabeFisico = true; evidenceCount++; }
+                if (optionSelected.type === 'grado' && !sabeGrado) { sabeGrado = true; evidenceCount++; }
+                if (optionSelected.type === 'lugar' && !sabeLugar) { sabeLugar = true; evidenceCount++; }
+            }
+        }
+
+        // Verificar derrota por tiempo
+        if (timeLeft <= 0 && nodeKey !== 'confrontacion_final' && nodeKey !== 'final_perfecto' && nodeKey !== 'calcular_score') {
+            nodeKey = 'game_over';
+        }
+
+        // Manejar el cálculo de puntuación final
+        if (nodeKey === 'calcular_score') {
+            mostrarPantallaFinal(optionSelected.ending);
+            return;
+        }
+
+        const nodes = getStoryNodes();
+        const node = nodes[nodeKey];
+        
+        // Renderizar textos e indicadores
+        let textoFinal = typeof node.text === 'function' ? node.text() : node.text;
+        document.getElementById('story').innerHTML = textoFinal;
+        document.getElementById('time').innerText = timeLeft < 0 ? 0 : timeLeft;
+        document.getElementById('empathy').innerText = empathyPoints;
+        document.getElementById('evidence').innerText = evidenceCount + "/3";
+
+        const optionsContainer = document.getElementById('options');
+        optionsContainer.innerHTML = '';
+
+        // Obtener las opciones dinámicamente si es una función
+        const opcionesActuales = typeof node.options === 'function' ? node.options() : node.options;
+
+        opcionesActuales.forEach(option => {
+            const button = document.createElement('button');
+            button.innerText = option.text;
+            button.classList.add('option-btn');
+            
+            if (nodeKey === 'game_over' || nodeKey === 'final_perfecto' || nodeKey === 'confrontacion_final') {
+                button.classList.remove('option-btn');
+                button.classList.add('restart-btn');
+            }
+            
+            button.onclick = () => updateGame(option.nextNode, option);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function mostrarPantallaFinal(tipoFinal) {
+        // Fórmula del puntaje: Tiempo restante * 2 + Empatía * 2 + Bonus de Final
+        let bonusFinal = tipoFinal === 'perfecto' ? 50 : 25;
+        let score = (timeLeft * 2) + (empathyPoints * 2) + bonusFinal;
+        if (score > 100) score = 100;
+        if (score < 0) score = 0;
+
+        let rango = "";
+        if (score >= 90) rango = "🎖️ Detective de la Paz Extraordinario";
+        else if (score >= 70) rango = "🤝 Guardián Protector Asertivo";
+        else rango = "🩹 Colaborador Escolar Novato";
+
+        let mensajeFinal = "<h2>📋 Reporte Final de la Misión</h2>";
+        mensajeFinal += "<p>Felicidades, <strong>" + name + "</strong>. Has completado la simulación de resolución de acoso escolar.</p>";
+        
+        if (tipoFinal === 'perfecto') {
+            mensajeFinal += "<p><strong>Resultado:</strong> Lograste una intervención pacífica, institucional y con pruebas irrefutables de la mano de la Profesora Martínez.</p>";
+        } else {
+            mensajeFinal += "<p><strong>Resultado:</strong> Detuviste la agresión usando la fuerza del profesor de Educación Física. Aunque efectivo, expuso un poco más la situación.</p>";
+        }
+
+        mensajeFinal += "<div class='score-box'>PUNTUACIÓN: " + score + " / 100<br><span style='font-size:14px; font-weight:normal;'>" + rango + "</span></div>";
+
+        document.getElementById('story').innerHTML = mensajeFinal;
+        
+        const optionsContainer = document.getElementById('options');
+        optionsContainer.innerHTML = '';
+        
+        const btnVolver = document.createElement('button');
+        btnVolver.innerText = "🔄 Volver al Menú Principal";
+        btnVolver.classList.add('restart-btn');
+        btnVolver.onclick = () => updateGame('menu');
+        optionsContainer.appendChild(btnVolver);
+    }
+</script>
+
+</body>
+</html>
